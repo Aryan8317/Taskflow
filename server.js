@@ -1,8 +1,15 @@
 const http = require('node:http');
-const sendJSON=require('sendJSON');
-const parsebody=require('parsebody');
+const sendJSON=require('./SendJSON');
+const parsebody=require('./parsebody');
+const validateTask=require('./validateTask');
+const validateContentType=require('./validateContentType');
 const server = http.createServer(async (req,res)=>{ 
     const {method ,url}=req;
+    const contentType = (req.headers['content-type'] || '')
+    .split(';')[0]
+    .trim()
+    .toLowerCase();
+    console.log(contentType);
 
     let parsedURL;
     try {
@@ -23,40 +30,36 @@ const server = http.createServer(async (req,res)=>{
         sendJSON(res,200,{ status: "success", message: "Fetched all tasks" })
     }else if (parsedURL.pathname ==='/tasks' && method ==='POST')
     {
-        const MAX_BYTES = 1 * 1024 * 1024; // 1 MB
-        const chunks=[];
-        let totalBytes = 0;
-        let tooLarge = false;
-        req.on('data',(chunk)=>{
-            if (tooLarge) return;
-            totalBytes += chunk.length;
-            if (totalBytes > MAX_BYTES) {
-                tooLarge = true;
-                res.statusCode = 413;
-                res.setHeader('Connection', 'close');
-                res.end(JSON.stringify({ status: "error", message: "Payload too large" }), () => {
-                req.destroy();
-                });
-                return;
-            }
-            chunks.push(chunk);
-        });
-        req.on('end',async ()=>{
-        if (tooLarge) return;
-        const body = Buffer.concat(chunks).toString();
         try {
-            const task = await parseBody(req);
+            validateContentType(req);
+            const data= await parsebody(req);
+            const errors = validateTask(data);
+            if (errors.length) {
+                return sendJSON(res, 400, { errors });
+            }
+            return sendJSON(res, 200, data);
+            
         } catch (error) {
-            console.error(error.message);}
-        });
-
+            return sendJSON(res, error.statusCode || 500, {
+                message: error.message
+            });     
+        }
     }else if(parsedURL.pathname ==='/tasks' && method === 'PUT')
     {
-         try {
-            const updatedtask = await parseBody(req);
+        try {
+            validateContentType(req);
+            const data= await parsebody(req);
+               const errors = validateTask(data);
+            if (errors.length) {
+                return sendJSON(res, 400, { errors });
+            }
+            return sendJSON(res, 200, data);
+            
         } catch (error) {
-            console.error(error.message);}
-        sendJSON(res, 200, { status: "success", message: "Your task is updated" });
+            return sendJSON(res, error.statusCode || 500, {
+                message: error.message
+            });   
+        }
 
     }else if(parsedURL.pathname ==='/tasks' && method ==='DELETE')
     {
