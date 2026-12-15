@@ -5,7 +5,7 @@ const validateTask=require('./validateTask');
 const validateContentType=require('./validateContentType');
 const handleError=require('./handleError');
 const {randomUUID}=require('node:crypto')
-let task=[];
+const tasks = [];
 const server = http.createServer(async (req,res)=>{ 
     try {
         const {method ,url}=req;
@@ -34,7 +34,7 @@ const server = http.createServer(async (req,res)=>{
         const searchParam = parsedURL.searchParams.has('search')
             ? parsedURL.searchParams.get('search')
             : parsedURL.searchParams.get('q');
-        let filteredTasks = task;
+        let filteredTasks = tasks;
 
         if (priority !== null) {
             if (!['low', 'medium', 'high'].includes(priority)) {
@@ -43,7 +43,7 @@ const server = http.createServer(async (req,res)=>{
                     message: "priority must be one of: high, medium, low"
                 });
             }
-            filteredTasks = filteredTasks.filter((t) => t.Priority === priority);
+            filteredTasks = filteredTasks.filter((t) => t.priority === priority);
         }
 
         if (completedParam !== null) {
@@ -54,7 +54,7 @@ const server = http.createServer(async (req,res)=>{
                 });
             }
             const completed = completedParam === 'true';
-            filteredTasks = filteredTasks.filter((t) => t.Completed === completed);
+            filteredTasks = filteredTasks.filter((t) => t.completed === completed);
         }
 
         if (searchParam !== null) {
@@ -66,7 +66,7 @@ const server = http.createServer(async (req,res)=>{
                 });
             }
             filteredTasks = filteredTasks.filter((t) =>
-                t.Title.toLowerCase().includes(search)
+                t.title.toLowerCase().includes(search)
             );
         }
 
@@ -84,10 +84,10 @@ const server = http.createServer(async (req,res)=>{
                 });
             }
 
-            if (!Number.isInteger(limit) || limit < 1) {
+            if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
                 return sendJSON(res, 400, {
                     status: "error",
-                    message: "limit must be a positive integer"
+                    message: "limit must be an integer between 1 and 100"
                 });
             }
 
@@ -121,14 +121,14 @@ const server = http.createServer(async (req,res)=>{
         const id = randomUUID();
         const time=new Date().toISOString();
         const payload = {
-            id : id,
-            Title:data.title.trim(),
-            Completed:data.completed,
-            Priority:data.priority,
-            CreatedAt:time,
-            UpdatedAt:time
+            id,
+            title: data.title.trim(),
+            completed: data.completed,
+            priority: data.priority,
+            createdAt: time,
+            updatedAt: time
         };
-        task.push(payload);
+        tasks.push(payload);
 
         return sendJSON(res, 201, {
             status: "success",
@@ -141,7 +141,7 @@ const server = http.createServer(async (req,res)=>{
     }else if(method === 'GET' && isTaskItemRoute)
     {
         const id = segments[2];
-        const foundTask = task.find((t) => t.id === id);
+        const foundTask = tasks.find((t) => t.id === id);
         if (!foundTask) {
             return sendJSON(res, 404, { status: "error", message: "Task not found" });
         }
@@ -150,11 +150,6 @@ const server = http.createServer(async (req,res)=>{
     {
         const isPatch = method === 'PATCH';
         const id = segments[2];
-        const index = task.findIndex((t) => t.id === id);
-
-        if (index === -1) {
-            return sendJSON(res, 404, { status: "error", message: "Task not found" });
-        }
 
         validateContentType(req);
         const data = await parsebody(req);
@@ -164,36 +159,41 @@ const server = http.createServer(async (req,res)=>{
             return sendJSON(res, 400, { errors });
         }
 
+        const index = tasks.findIndex((t) => t.id === id);
+        if (index === -1) {
+            return sendJSON(res, 404, { status: "error", message: "Task not found" });
+        }
+
         const updatedTask = {
-            ...task[index],
-            UpdatedAt: new Date().toISOString()
+            ...tasks[index],
+            updatedAt: new Date().toISOString()
         };
         if (!isPatch || Object.hasOwn(data, 'title')) {
-            updatedTask.Title = data.title.trim();
+            updatedTask.title = data.title.trim();
         }
         if (!isPatch || Object.hasOwn(data, 'completed')) {
-            updatedTask.Completed = data.completed;
+            updatedTask.completed = data.completed;
         }
         if (!isPatch || Object.hasOwn(data, 'priority')) {
-            updatedTask.Priority = data.priority;
+            updatedTask.priority = data.priority;
         }
-        task[index] = updatedTask;
+        tasks[index] = updatedTask;
 
         return sendJSON(res, 200, {
             status: "success",
             message: "Task updated successfully",
-            task: task[index]
+            task: tasks[index]
         });
     }else if(method === 'DELETE' && isTaskItemRoute)
     {
         const id = segments[2];
-        const index = task.findIndex((t) => t.id === id);
+        const index = tasks.findIndex((t) => t.id === id);
 
         if (index === -1) {
             return sendJSON(res, 404, { status: "error", message: "Task not found" });
         }
 
-        const [deletedTask] = task.splice(index, 1);
+        const [deletedTask] = tasks.splice(index, 1);
 
         return sendJSON(res, 200, {
             status: "success",
