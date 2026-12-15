@@ -72,42 +72,37 @@ const server = http.createServer(async (req,res)=>{
 
         const pageParam = parsedURL.searchParams.get('page');
         const limitParam = parsedURL.searchParams.get('limit');
+        const page = pageParam !== null ? Number(pageParam) : 1;
+        const limit = limitParam !== null ? Number(limitParam) : 10;
 
-        if (pageParam !== null || limitParam !== null) {
-            const page = pageParam !== null ? Number(pageParam) : 1;
-            const limit = limitParam !== null ? Number(limitParam) : 10;
-
-            if (!Number.isInteger(page) || page < 1) {
-                return sendJSON(res, 400, {
-                    status: "error",
-                    message: "page must be a positive integer"
-                });
-            }
-
-            if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
-                return sendJSON(res, 400, {
-                    status: "error",
-                    message: "limit must be an integer between 1 and 100"
-                });
-            }
-
-            const offset = (page - 1) * limit;
-            const total = filteredTasks.length;
-            const paginatedTasks = filteredTasks.slice(offset, offset + limit);
-
-            return sendJSON(res, 200, {
-                status: "success",
-                data: paginatedTasks,
-                pagination: {
-                    page,
-                    limit,
-                    total,
-                    totalPages: Math.ceil(total / limit)
-                }
+        if (!Number.isInteger(page) || page < 1) {
+            return sendJSON(res, 400, {
+                status: "error",
+                message: "page must be a positive integer"
             });
         }
 
-        return sendJSON(res, 200, { status: "success", data: filteredTasks });
+        if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+            return sendJSON(res, 400, {
+                status: "error",
+                message: "limit must be an integer between 1 and 100"
+            });
+        }
+
+        const offset = (page - 1) * limit;
+        const total = filteredTasks.length;
+        const paginatedTasks = filteredTasks.slice(offset, offset + limit);
+
+        return sendJSON(res, 200, {
+            status: "success",
+            data: paginatedTasks,
+            pagination: {
+                page,
+                limit,
+                total,
+                totalPages: Math.ceil(total / limit)
+            }
+        });
     }else if (parsedURL.pathname ==='/tasks' && method ==='POST')
     {
         validateContentType(req);
