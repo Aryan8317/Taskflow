@@ -34,6 +34,9 @@ function getAllTasks(query = {}) {
     }
 
     if (searchParam !== undefined) {
+        if (typeof searchParam !== 'string') {
+            throw createHttpError(400, 'search must be a non-empty string');
+        }
         const search = searchParam.trim().toLowerCase();
         if (!search) {
             throw createHttpError(400, 'search must be a non-empty string');
