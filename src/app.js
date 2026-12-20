@@ -9,9 +9,13 @@ app.get('/health', (req, res) => {
 });
 app.use('/tasks',taskRoutes);
 app.use((req,res)=>{res.status(404).json({status:'error',message:'Route not found'})});
-app.use((err,req,res,next)=>{
+app.use((err, req, res, next) => {
     console.log(err);
-    handleError(res,err);
+    if (err instanceof SyntaxError && err.status === 400) {
+        err.statusCode = 400;
+        err.message = 'Invalid JSON';
+    }
+    handleError(res, err);
 });
 
 app.listen(3000,()=>{

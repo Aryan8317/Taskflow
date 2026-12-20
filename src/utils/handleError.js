@@ -1,4 +1,3 @@
-const sendJSON = require('./sendJSON');
 const handleError = (res, error) => {
     if (res.destroyed || res.writableEnded) {
         return;
@@ -7,17 +6,20 @@ const handleError = (res, error) => {
         res.destroy();
         return;
     }
-    const statusCode = error.statusCode || 500;
+
+    const statusCode = error.statusCode || error.status || 500;
     console.error(error.message);
-    const message = statusCode >= 500 ?
-        "Internal server error" : error.message;
+
+    const message = statusCode >= 500 ? 'Internal server error' : error.message;
+
     if (statusCode === 413) {
         res.setHeader('Connection', 'close');
     }
-    return sendJSON(res, statusCode, {
-        status: "error",
-        message: message
-    });
 
+    return res.status(statusCode).json({
+        status: 'error',
+        message
+    });
 };
+
 module.exports = handleError;
