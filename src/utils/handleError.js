@@ -1,4 +1,4 @@
-const sendJSON = require('./SendJSON');
+const sendJSON = require('./sendJSON');
 const handleError = (res, error) => {
     if (res.destroyed || res.writableEnded) {
         return;

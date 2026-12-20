@@ -1,6 +1,6 @@
 const http = require('node:http');
-const sendJSON = require('./utils/SendJSON');
-const parsebody = require('./utils/parsebody');
+const sendJSON = require('./utils/sendJSON');
+const parsebody = require('./utils/parseBody');
 const validateTask = require('./validators/validateTask');
 const validateContentType = require('./validators/validateContentType');
 const handleError = require('./utils/handleError');
@@ -11,7 +11,7 @@ const server = http.createServer(async (req, res) => {
         const { method, url } = req;
         let parsedURL;
         try {
-            parsedURL = new URL(url, 'localhost:3000');
+            parsedURL = new URL(url, 'http://localhost:3000');
         } catch (error) {
             error.statusCode = 400;
             handleError(res, error);
