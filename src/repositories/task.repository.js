@@ -1,4 +1,3 @@
-const sendJSON = require("../utils/sendJSON");
 const tasks = [];
 function create(task) {
     tasks.push(task);
@@ -10,7 +9,7 @@ function findAll() {
 }
 
 function findById(id) {
-    return tasks.find((t) => t.id = id) || null;
+    return tasks.find((t) => t.id === id) || null;
 }
 
 function update(id, changes) {

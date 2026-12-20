@@ -1,4 +1,4 @@
-const parsebody=(req,limit=1024*1024)=>{
+const parseBody = (req, limit = 1024 * 1024) => {
     return new Promise((resolve,reject)=>{
     const chunks=[];
     let size=0;
@@ -31,4 +31,4 @@ const parsebody=(req,limit=1024*1024)=>{
     });
     
 };
-module.exports = parsebody;
+module.exports = parseBody;
